@@ -20,6 +20,11 @@ valid:
           - uses: example/action@main
             with:
               runs-on: ubuntu-latest
+  - |
+    jobs:
+      build:
+        runs-on: ubuntu-latest
+        'timeout-minutes': 10
 invalid:
   - |
     jobs:

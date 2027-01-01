@@ -6,9 +6,14 @@ valid:
   - 'const guarded = open && (<input onKeyDown={(e) => { if (e.key === "Enter" && !e.nativeEvent.isComposing && e.keyCode !== 229) save(); }} />);'
   - 'if (e.keyCode !== 229 && (e.key === "Enter" && !e.nativeEvent.isComposing)) { save(); }'
   - 'const input = !event.nativeEvent.isComposing && (<input onKeyDown={(e) => { if (e.key === "Enter") save(); }} />);'
+  - 'if (event.key === "Enter" && !(event.nativeEvent.isComposing || event.keyCode === 229)) { save(); }'
+  - 'if ((event.key === "Enter" && !event.nativeEvent.isComposing && event.keyCode !== 229) || event.key === "Tab") { save(); }'
 invalid:
   - 'if (event.key === "Enter" && !event.nativeEvent.isComposing) { save(); }'
   - "if (event.key === 'Enter' && !event.nativeEvent.isComposing) { save(); }"
   - 'if (event.key === "Enter" && !event.nativeEvent.isComposing && width !== 229) { save(); }'
   - 'const unguarded = open && (<input onKeyDown={(e) => { if (e.key === "Enter" && !e.nativeEvent.isComposing) save(); }} />);'
   - 'if ((e.key === "Enter" && !e.nativeEvent.isComposing) || e.key === "Tab") { save(); }'
+  - 'if (event.key === "Enter" && !event.nativeEvent.isComposing && previous.keyCode !== 229) { save(); }'
+  - 'if ((event.key === "Enter" && !event.nativeEvent.isComposing) || event.keyCode === 229) { save(); }'
+  - 'if (event.key === "Enter" && !event.nativeEvent.isComposing && (event.keyCode !== 229 || force)) { save(); }'

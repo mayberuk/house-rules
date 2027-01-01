@@ -4,9 +4,16 @@ severity: warning
 message: This Enter check misses Safari, where the key that confirms a typed character arrives with isComposing false and keyCode 229.
 note: "Add: && event.keyCode !== 229"
 utils:
+  # The key code must be read from the event whose key is compared.
+  same-event:
+    any:
+      - pattern: $E
+      - pattern: $E.nativeEvent
   key-code:
     kind: member_expression
-    has: { field: property, regex: '^(keyCode|which)$' }
+    all:
+      - has: { field: property, regex: '^(keyCode|which)$' }
+      - has: { field: object, matches: same-event }
   safari-check:
     kind: binary_expression
     all:
@@ -14,6 +21,20 @@ utils:
       - any:
           - all: [{ has: { field: left, matches: key-code } }, { has: { field: right, regex: '^229$' } }]
           - all: [{ has: { field: left, regex: '^229$' } }, { has: { field: right, matches: key-code } }]
+  # A check in one branch of "||" does not guard the other one, unless the whole "||" is negated.
+  guard:
+    any:
+      - matches: safari-check
+      - kind: parenthesized_expression
+        has: { matches: guard }
+      - kind: binary_expression
+        all:
+          - has: { field: operator, regex: '^&&$' }
+          - has: { matches: guard }
+      - kind: unary_expression
+        all:
+          - has: { field: operator, regex: '^!$' }
+          - has: { stopBy: end, matches: safari-check }
   nested-scope:
     any:
       - kind: jsx_element
@@ -22,14 +43,33 @@ utils:
       - kind: function_expression
       - kind: generator_function
       - kind: method_definition
+  guarded-enter:
+    kind: binary_expression
+    all:
+      - has: { field: operator, regex: '^&&$' }
+      - has:
+          stopBy: { matches: nested-scope }
+          any:
+            - pattern: '$E.nativeEvent.key === "Enter"'
+            - pattern: "$E.nativeEvent.key === 'Enter'"
+            - pattern: '$E.key === "Enter"'
+            - pattern: "$E.key === 'Enter'"
+      - has: { matches: guard }
 rule:
   kind: binary_expression
   all:
     - has:
         stopBy: { matches: nested-scope }
-        any: [{ pattern: '$E.key === "Enter"' }, { pattern: "$E.key === 'Enter'" }]
+        any:
+          - pattern: '$E.nativeEvent.key === "Enter"'
+          - pattern: "$E.nativeEvent.key === 'Enter'"
+          - pattern: '$E.key === "Enter"'
+          - pattern: "$E.key === 'Enter'"
     - has: { stopBy: { matches: nested-scope }, regex: 'isComposing$', kind: member_expression }
-    - not: { has: { stopBy: { matches: nested-scope }, matches: safari-check } }
+    - not:
+        any:
+          - matches: guarded-enter
+          - has: { stopBy: { matches: nested-scope }, matches: guarded-enter }
     - not:
         inside:
           kind: binary_expression

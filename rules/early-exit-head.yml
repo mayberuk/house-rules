@@ -4,13 +4,23 @@ severity: warning
 message: head stops before the writer is done. Under pipefail the writer then dies of SIGPIPE and the line fails.
 note: "Let it read to the end: writer | sed -n '1,5p'"
 utils:
+  count-option:
+    any:
+      - regex: '^(-[qvz]*[nc]|--lines|--bytes)$'
+      - regex: '^(-[qvz]*[nc].+|--(lines|bytes)=.*)$'
+  reads-to-end:
+    any:
+      - regex: '^(-[qvz]*[nc]|--(lines|bytes)=)[''"]?-'
+      - regex: '^[''"]?-[0-9]'
+        follows: { regex: '^(-[qvz]*[nc]|--lines|--bytes)$' }
   head-command:
     kind: command
     has: { field: name, regex: '^(.*/)?g?head$' }
     not:
-      any:
-        - has: { regex: '^(-[nc]-|--(lines|bytes)=-)' }
-        - has: { regex: '^-[0-9]', follows: { regex: '^(-[nc]|--lines|--bytes)$' } }
+      has:
+        matches: reads-to-end
+        # head obeys the last count it is given.
+        not: { precedes: { stopBy: end, matches: count-option } }
 rule:
   kind: pipeline
   has:
