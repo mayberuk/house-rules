@@ -71,6 +71,10 @@ group it checks only the last command for `grep`. The head rule reports
 `head -n "$n"` for any value of `$n`. The reader rule reports
 `grep -m 1 -m -1` even though the last limit means no limit.
 
+A guarded Enter check in one `||` branch can silence warnings for an unguarded
+Enter check in another. The Enter rule also stays quiet for conditions that
+accept 229, such as `!event.nativeEvent.isComposing && event.keyCode === 229`.
+
 The timeout rule skips a job if its `runs-on` key or the enclosing `jobs` key
 is quoted.
 

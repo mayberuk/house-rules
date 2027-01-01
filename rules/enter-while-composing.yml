@@ -21,10 +21,30 @@ utils:
       - any:
           - all: [{ has: { field: left, matches: key-code } }, { has: { field: right, regex: '^229$' } }]
           - all: [{ has: { field: left, regex: '^229$' } }, { has: { field: right, matches: key-code } }]
-  # A check in one branch of "||" does not guard the other one, unless the whole "||" is negated.
+  disjunction:
+    kind: binary_expression
+    has: { field: operator, regex: '^\|\|$' }
+  disjunction-group:
+    any:
+      - matches: disjunction
+      - kind: parenthesized_expression
+  composing-disjunction:
+    all:
+      - matches: disjunction
+      - has:
+          stopBy: { not: { matches: disjunction-group } }
+          any:
+            - pattern: $E.isComposing
+            - pattern: $E.nativeEvent.isComposing
+      - has:
+          stopBy: { not: { matches: disjunction-group } }
+          all:
+            - matches: safari-check
+            - has: { field: operator, regex: '^===?$' }
   guard:
     any:
       - matches: safari-check
+      - matches: composing-disjunction
       - kind: parenthesized_expression
         has: { matches: guard }
       - kind: binary_expression
