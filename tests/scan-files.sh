@@ -9,8 +9,11 @@ workflow=.github/workflows/bad.yml
 copy=generated/copy.sh
 newline_copy=$'generated/line\nbreak.sh'
 space_copy=' local/copy.sh'
+sibling_copy=generated-old/copy.sh
+piped_run=.github/workflows/piped.yml
+plain_run=.github/workflows/plain.yml
 
-mkdir -p .github/workflows generated ' local'
+mkdir -p .github/workflows generated generated-old ' local'
 cat > "$workflow" <<'YAML'
 jobs:
   build:
@@ -21,6 +24,19 @@ YAML
 printf '%s\n' 'writer | grep -q x' > "$copy"
 cp "$copy" "$newline_copy"
 cp "$copy" "$space_copy"
+cp "$copy" "$sibling_copy"
+for name in "$piped_run" "$plain_run"; do
+  cat > "$name" <<'YAML'
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: |
+YAML
+done
+printf '%s\n' '          echo start' '          writer | grep -q x' >> "$piped_run"
+printf '%s\n' '          grep -q x file.txt' >> "$plain_run"
 
 scan() {
   if (($#)); then
@@ -56,7 +72,13 @@ EXCLUDE=generated check 'hidden workflow, missing file, excluded folder' 1 \
   "::warning file=$workflow,line=2,endLine=6,title=job-without-time-limit::" \
   "$workflow" missing.sh "$copy"
 check 'empty file list' 0 ''
-OFF=job-without-time-limit check 'disabled rule' 1 '' "$workflow"
+OFF=job-without-time-limit check 'a rule not named in OFF still reports' 2 \
+  "::warning file=$copy,line=1,endLine=1,title=early-exit-reader::" "$workflow" "$copy"
+EXCLUDE=generated/ check 'folder exclusion keeps its sibling' 1 \
+  "::warning file=$sibling_copy,line=1,endLine=1,title=early-exit-reader::" "$copy" "$sibling_copy"
+check 'shell in a run block' 1 \
+  "::warning file=$piped_run,line=8,endLine=8,title=early-exit-reader::" "$piped_run"
+check 'unpiped first line of a run block' 1 '' "$plain_run"
 check 'newline in filename' 1 \
   '::warning file=generated/line%0Abreak.sh,line=1,endLine=1,title=early-exit-reader::' "$newline_copy"
 check 'included shell file' 1 \
@@ -65,4 +87,4 @@ EXCLUDE=$'missing\ngenerated/*.sh' check 'multiline exclude patterns' 0 '' "$cop
 EXCLUDE=' local' check 'leading space in exclusion' 0 '' "$space_copy"
 OFF='early-exit-reader job-without-time-limit' check 'multiple disabled rules' 2 '' "$workflow" "$copy"
 
-printf '%s\n' 'scan-files: 8 cases passed'
+printf '%s\n' 'scan-files: 11 cases passed'

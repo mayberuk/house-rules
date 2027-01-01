@@ -42,11 +42,19 @@ To suppress one finding, put `ast-grep-ignore: rule-name` in a comment on the
 line above or at the end of the matching line. Write the reason after the rule
 name, as in `# ast-grep-ignore: early-exit-reader Input is bounded.`
 
-The shell rules look at Bash pipelines, including plain or block YAML `run`
-steps. They skip quoted `run` text and process substitutions. They miss `sed q`,
-`awk` with `exit`, `read`, `grep -l`, `xargs grep -q`, and `grep` behind `sudo`,
-`timeout`, or a variable. In a brace group they miss `head` anywhere and `grep`
-before the last command. They report findings regardless of the `pipefail` setting.
+The shell rules look for Bash pipelines in scripts recognized by ast-grep,
+including `.sh`, `.bash`, `.bats`, `.ksh`, and `.zsh` files. They also scan plain
+and block `run:` values in YAML, including workflows and actions. They skip
+quoted `run:` values. The Enter rule scans only `.tsx` files.
+
+The shell rules report pipelines inside process substitutions, such as
+`cat <(writer | grep -q x)`. Input redirection alone, as in
+`grep -q x < <(writer)`, produces no warning. The head rule misses pipeline
+stages like `writer | { head; }`, `writer | (head)`, and `writer | command head`.
+The reader rule misses `sed q`, `awk` with `exit`, `read`, `grep -l`,
+`xargs grep -q`, and `grep` behind `sudo`, `timeout`, or a variable. In a brace
+group it checks only the last command for `grep`. Both shell rules report
+findings regardless of the `pipefail` setting.
 
 ## Add a rule
 
