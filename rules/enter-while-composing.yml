@@ -14,10 +14,23 @@ utils:
       - any:
           - all: [{ has: { field: left, matches: key-code } }, { has: { field: right, regex: '^229$' } }]
           - all: [{ has: { field: left, regex: '^229$' } }, { has: { field: right, matches: key-code } }]
+  nested-scope:
+    any:
+      - kind: jsx_element
+      - kind: jsx_self_closing_element
+      - kind: arrow_function
+      - kind: function_expression
+      - kind: generator_function
+      - kind: method_definition
 rule:
   kind: binary_expression
   all:
-    - has: { stopBy: end, any: [{ pattern: '$E.key === "Enter"' }, { pattern: "$E.key === 'Enter'" }] }
-    - has: { stopBy: end, regex: 'isComposing$', kind: member_expression }
-    - not: { has: { stopBy: end, matches: safari-check } }
-    - not: { inside: { kind: binary_expression } }
+    - has:
+        stopBy: { matches: nested-scope }
+        any: [{ pattern: '$E.key === "Enter"' }, { pattern: "$E.key === 'Enter'" }]
+    - has: { stopBy: { matches: nested-scope }, regex: 'isComposing$', kind: member_expression }
+    - not: { has: { stopBy: { matches: nested-scope }, matches: safari-check } }
+    - not:
+        inside:
+          kind: binary_expression
+          stopBy: { not: { kind: parenthesized_expression } }
