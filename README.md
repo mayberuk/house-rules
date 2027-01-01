@@ -26,7 +26,8 @@ Add this step after checkout. Both inputs are optional.
 
 The first tag is `v1`. Pin its full commit ID because a tag can move and a commit
 ID always identifies the same commit. `off` takes space-separated rule names.
-`exclude` takes one path or shell pattern per line. On a push, the action scans
+`exclude` takes one folder name, or one shell pattern that matches the whole file
+path, per line: `packages/*/dist/*`, not `packages/*/dist`. On a push, the action scans
 all tracked files. The pull request file list is capped at 3,000 files. GitHub
 shows up to 10 warnings per step, and the step log has all of them.
 
@@ -41,6 +42,9 @@ git diff --name-only -z --diff-filter=d origin/main | scripts/scan-files.sh
 To suppress one finding, put `ast-grep-ignore: rule-name` in a comment on the
 line above or at the end of the matching line. Write the reason after the rule
 name, as in `# ast-grep-ignore: early-exit-reader Input is bounded.`
+
+Inside a YAML `run: |` block, put the comment at the end of the command's line. A
+comment cannot silence a one-line `run:` value, so write it as a block first.
 
 The shell rules look for Bash pipelines in scripts recognized by ast-grep,
 including `.sh`, `.bash`, `.bats`, `.ksh`, and `.zsh` files. They also scan plain
