@@ -1,0 +1,36 @@
+id: enter-while-composing
+language: Tsx
+severity: warning
+message: This Enter check misses Safari, where the key that confirms a typed character arrives with isComposing false and keyCode 229.
+note: "Add: && event.keyCode !== 229"
+utils:
+  key-code:
+    kind: member_expression
+    has: { field: property, regex: '^(keyCode|which)$' }
+  safari-check:
+    kind: binary_expression
+    all:
+      - has: { field: operator, regex: '^[!=]==?$' }
+      - any:
+          - all: [{ has: { field: left, matches: key-code } }, { has: { field: right, regex: '^229$' } }]
+          - all: [{ has: { field: left, regex: '^229$' } }, { has: { field: right, matches: key-code } }]
+  nested-scope:
+    any:
+      - kind: jsx_element
+      - kind: jsx_self_closing_element
+      - kind: arrow_function
+      - kind: function_expression
+      - kind: generator_function
+      - kind: method_definition
+rule:
+  kind: binary_expression
+  all:
+    - has:
+        stopBy: { matches: nested-scope }
+        any: [{ pattern: '$E.key === "Enter"' }, { pattern: "$E.key === 'Enter'" }]
+    - has: { stopBy: { matches: nested-scope }, regex: 'isComposing$', kind: member_expression }
+    - not: { has: { stopBy: { matches: nested-scope }, matches: safari-check } }
+    - not:
+        inside:
+          kind: binary_expression
+          stopBy: { not: { kind: parenthesized_expression } }

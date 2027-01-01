@@ -1,0 +1,24 @@
+id: early-exit-head
+language: Bash
+severity: warning
+message: head stops before the writer is done. Under pipefail the writer then dies of SIGPIPE and the line fails.
+note: "Let it read to the end: writer | sed -n '1,5p'"
+utils:
+  head-command:
+    kind: command
+    has: { field: name, regex: '^(.*/)?g?head$' }
+    not:
+      any:
+        - has: { regex: '^(-[nc]-|--(lines|bytes)=-)' }
+        - has: { regex: '^-[0-9]', follows: { regex: '^(-[nc]|--lines|--bytes)$' } }
+rule:
+  kind: pipeline
+  has:
+    follows:
+      stopBy: end
+      regex: '^\|&?$'
+      follows: { stopBy: end, regex: '^[^|]' }
+    any:
+      - matches: head-command
+      - kind: redirected_statement
+        has: { field: body, matches: head-command }
