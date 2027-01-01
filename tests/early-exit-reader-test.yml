@@ -13,6 +13,8 @@ valid:
   - 'grep -q x file.txt'
   - 'grep -q x file.txt | cat'
   - 'grep -q x < <(writer)'
+  - 'writer | grep --max-count=-1 x'
+  - 'writer | grep -m -1 x'
 invalid:
   - 'writer | grep -q x'
   - 'if writer | grep --quiet x; then echo y; fi'
@@ -31,3 +33,6 @@ invalid:
   - "writer | grep -Eiq 'a|b' 2>/dev/null"
   - 'writer |& grep -q x'
   - 'writer | grep -e x -q'
+  - 'writer | grep -m -1 -q x'
+  - "writer | grep '-q' x"
+  - 'writer | grep -e -- -q'

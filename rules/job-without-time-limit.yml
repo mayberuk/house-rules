@@ -15,4 +15,4 @@ rule:
     - inside: { kind: block_mapping, inside: { kind: block_node, inside: { matches: top-level-jobs } } }
     - has: { field: value, has: { kind: block_mapping, has: { kind: block_mapping_pair, has: { field: key, regex: '^runs-on$' } } } }
     - not:
-        has: { field: value, has: { kind: block_mapping, has: { kind: block_mapping_pair, has: { field: key, regex: '^timeout-minutes$' } } } }
+        has: { field: value, has: { kind: block_mapping, has: { kind: block_mapping_pair, has: { field: key, regex: '^[''"]?timeout-minutes[''"]?$' } } } }

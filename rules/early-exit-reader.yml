@@ -4,14 +4,28 @@ severity: warning
 message: This reader can stop before the writer is done. Under pipefail the writer then dies of SIGPIPE and a match reads as a failure.
 note: "Let it read to the end: writer | grep PATTERN >/dev/null. For the first match only: writer | grep PATTERN | sed -n 1p"
 utils:
+  takes-value:
+    regex: '^(-[^-efmABCdD]*[efmABCdD]|--regexp|--file|--max-count|--label|--context|--after-context|--before-context)$'
+  # A negative limit means no limit to GNU grep, so it reads to the end.
+  unlimited:
+    any:
+      - regex: '^[''"]?(-[^-efABCdD]*m|--max-count=)[''"]?-'
+      - regex: '^[''"]?(-[^-efmABCdD]*m|--max-count)[''"]?$'
+        precedes: { regex: '^[''"]?-[0-9]' }
   stops-early:
     any:
-      - regex: '^(--quiet|--silent|--max-count(=.*)?)$'
-      - regex: '^-[^-efABCdD]*[qm]'
+      - regex: '^[''"]?(--quiet|--silent)[''"]?$'
+      - regex: '^[''"]?-[^-efmABCdD''"]*q'
+      - regex: '^[''"]?(--max-count(=.*)?|-[^-efABCdDq]*m.*)[''"]?$'
+        not: { matches: unlimited }
   option-value:
     any:
-      - follows: { regex: '^(-[^-efmABCdD]*[efmABCdD]|--regexp|--file|--max-count|--label|--context|--after-context|--before-context)$' }
-      - follows: { stopBy: end, regex: '^--$' }
+      - follows: { matches: takes-value }
+      - follows:
+          stopBy: end
+          regex: '^--$'
+          # "-e --" searches for two dashes and does not end the options.
+          not: { follows: { matches: takes-value } }
   early-grep:
     kind: command
     all:

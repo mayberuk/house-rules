@@ -2,6 +2,8 @@ id: early-exit-head
 valid:
   - 'head -n 5 file.txt'
   - 'writer | head -n -1'
+  - "writer | head -n '-1'"
+  - 'writer | head -qn -1'
   - 'writer | head -c -5'
   - 'writer | tail -n 5'
 invalid:
@@ -9,3 +11,4 @@ invalid:
   - 'writer | head -5'
   - 'writer | head -n 1 2>/dev/null'
   - 'writer | head -1 | cut -c1'
+  - 'writer | head -n -1 -c 5'
