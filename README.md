@@ -47,7 +47,8 @@ Inside a YAML `run: |` block, put the comment at the end of the command's line. 
 comment cannot silence a one-line `run:` value, so write it as a block first.
 
 The shell rules look for Bash pipelines in scripts recognized by ast-grep,
-including `.sh`, `.bash`, `.bats`, `.ksh`, and `.zsh` files. They also scan plain
+including `.sh`, `.bash`, `.bats`, `.ksh`, and `.zsh` files. A script with no such ending is
+not read. They also scan plain
 and block `run:` values in YAML, including workflows and actions. They skip
 quoted `run:` values. The Enter rule scans only `.tsx` files.
 
