@@ -1,0 +1,67 @@
+name: house-rules
+description: Report ast-grep warnings on files changed in a pull request
+inputs:
+  'off':
+    description: Rule names separated by spaces
+    required: false
+    default: ''
+  exclude:
+    description: One path or shell pattern per line
+    required: false
+    default: ''
+runs:
+  using: composite
+  steps:
+    - name: Install ast-grep
+      shell: bash
+      run: |
+        set -euo pipefail
+
+        arch=$(uname -m)
+        case "$arch" in
+          x86_64) checksum=22803eb0c5bf83164fb7fd76d4721d355ecf0c8466ef47342c1ec7d80897ca47 ;;
+          aarch64) checksum=5b44fd68e78744934b359b07badce347d4197ed50b341d50f1f99d056ecedb08 ;;
+          *)
+            printf '::error::Unsupported Linux architecture %s\n' "$arch" >&2
+            exit 1
+            ;;
+        esac
+
+        install_dir="$RUNNER_TEMP/house-rules-ast-grep"
+        archive="$install_dir/ast-grep.zip"
+        mkdir -p "$install_dir"
+        curl --fail --silent --show-error --location --retry 3 --max-time 60 \
+          --output "$archive" \
+          "https://github.com/ast-grep/ast-grep/releases/download/0.51.3/app-$arch-unknown-linux-gnu.zip"
+        printf '%s  %s\n' "$checksum" "$archive" | sha256sum -c -
+        unzip -o "$archive" ast-grep -d "$install_dir"
+
+    - name: Scan files
+      shell: bash
+      env:
+        GH_TOKEN: ${{ github.token }}
+        PR_NUMBER: ${{ github.event.pull_request.number }}
+        'OFF': ${{ inputs.off }}
+        EXCLUDE: ${{ inputs.exclude }}
+      run: |
+        set -euo pipefail
+        export PATH="$RUNNER_TEMP/house-rules-ast-grep:$PATH"
+        scanner="$GITHUB_ACTION_PATH/scripts/scan-files.sh"
+
+        if [[ -z $PR_NUMBER ]]; then
+          git ls-files -z | bash "$scanner"
+          exit
+        fi
+
+        if {
+          gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER/files" |
+            jq -j '.[] | select(.status != "removed") | .filename + "\u0000"'
+        } | bash "$scanner"; then
+          exit 0
+        else
+          statuses=("${PIPESTATUS[@]}")
+          if ((statuses[0] != 0)); then
+            echo '::error::Could not list pull request files. Grant pull-requests: read.' >&2
+          fi
+          exit 1
+        fi
