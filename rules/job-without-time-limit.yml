@@ -1,0 +1,18 @@
+id: job-without-time-limit
+language: YAML
+severity: warning
+message: This GitHub job has no time limit, so a hung step runs for up to 6 hours.
+note: "Add timeout-minutes next to runs-on."
+files: ["**/.github/workflows/*.yml", "**/.github/workflows/*.yaml"]
+utils:
+  top-level-jobs:
+    kind: block_mapping_pair
+    has: { field: key, regex: '^jobs$' }
+    inside: { kind: block_mapping, inside: { kind: block_node, inside: { kind: document } } }
+rule:
+  kind: block_mapping_pair
+  all:
+    - inside: { kind: block_mapping, inside: { kind: block_node, inside: { matches: top-level-jobs } } }
+    - has: { field: value, has: { kind: block_mapping, has: { kind: block_mapping_pair, has: { field: key, regex: '^runs-on$' } } } }
+    - not:
+        has: { field: value, has: { kind: block_mapping, has: { kind: block_mapping_pair, has: { field: key, regex: '^timeout-minutes$' } } } }

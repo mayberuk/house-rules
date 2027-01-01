@@ -1,0 +1,44 @@
+id: early-exit-reader
+language: Bash
+severity: warning
+message: This reader can stop before the writer is done. Under pipefail the writer then dies of SIGPIPE and a match reads as a failure.
+note: "Let it read to the end: writer | grep PATTERN >/dev/null. For the first match only: writer | grep PATTERN | sed -n 1p"
+utils:
+  stops-early:
+    any:
+      - regex: '^(--quiet|--silent|--max-count(=.*)?)$'
+      - regex: '^-[^-efABCdD]*[qm]'
+  option-value:
+    any:
+      - follows: { regex: '^(-[^-efmABCdD]*[efmABCdD]|--regexp|--file|--max-count|--label|--context|--after-context|--before-context)$' }
+      - follows: { stopBy: end, regex: '^--$' }
+  early-grep:
+    kind: command
+    all:
+      - any:
+          - has: { field: name, regex: '^(.*/|\\)?(e|f|g|ge|gf)?grep$' }
+          - all:
+              - has: { field: name, regex: '^(command|env)$' }
+              - has: { regex: '^(.*/)?(e|f|g|ge|gf)?grep$' }
+      - has:
+          matches: stops-early
+          not: { matches: option-value }
+  early-stage:
+    any:
+      - matches: early-grep
+      - kind: redirected_statement
+        has: { field: body, matches: early-grep }
+rule:
+  kind: pipeline
+  has:
+    # In a `run: |` block the YAML marker itself parses as a pipe, so a real stage must come before it.
+    follows:
+      stopBy: end
+      regex: '^\|&?$'
+      follows: { stopBy: end, regex: '^[^|]' }
+    any:
+      - matches: early-stage
+      - any: [{ kind: compound_statement }, { kind: subshell }]
+        has:
+          nthChild: { position: 1, reverse: true }
+          matches: early-stage

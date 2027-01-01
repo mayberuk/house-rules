@@ -1,0 +1,15 @@
+ruleDirs: [rules]
+testConfigs:
+  - testDir: tests
+languageInjections:
+  - hostLanguage: yaml
+    injected: bash
+    rule:
+      any:
+        - kind: block_scalar
+        - kind: plain_scalar
+      pattern: $CONTENT
+      inside:
+        kind: block_mapping_pair
+        stopBy: end
+        has: { field: key, regex: '^run$' }

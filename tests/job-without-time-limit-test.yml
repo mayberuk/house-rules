@@ -1,0 +1,29 @@
+id: job-without-time-limit
+valid:
+  - |
+    jobs:
+      build:
+        runs-on: ubuntu-latest
+        timeout-minutes: 10
+        steps:
+          - run: echo hello
+  - |
+    jobs:
+      build:
+        uses: example/workflows/.github/workflows/build.yml@main
+  - |
+    jobs:
+      build:
+        runs-on: ubuntu-latest
+        timeout-minutes: 10
+        steps:
+          - uses: example/action@main
+            with:
+              runs-on: ubuntu-latest
+invalid:
+  - |
+    jobs:
+      build:
+        runs-on: ubuntu-latest
+        steps:
+          - run: echo hello

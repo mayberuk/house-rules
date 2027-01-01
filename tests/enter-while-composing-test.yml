@@ -1,0 +1,9 @@
+id: enter-while-composing
+valid:
+  - 'if (event.key === "Enter" && !event.nativeEvent.isComposing && event.keyCode !== 229) { save(); }'
+  - 'if (event.key === "Enter" && !event.nativeEvent.isComposing && !(event.which === 229)) { save(); }'
+  - 'if (event.key === "Enter" && !event.nativeEvent.isComposing && 229 !== event.nativeEvent.keyCode) { save(); }'
+invalid:
+  - 'if (event.key === "Enter" && !event.nativeEvent.isComposing) { save(); }'
+  - "if (event.key === 'Enter' && !event.nativeEvent.isComposing) { save(); }"
+  - 'if (event.key === "Enter" && !event.nativeEvent.isComposing && width !== 229) { save(); }'
